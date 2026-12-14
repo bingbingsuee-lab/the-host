@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The Host — table demo</title>
+<meta name="claude:search" content="A playable demo of an interactive dinner table for four strangers, guests A to D. Hands on the table wake it up; on a countdown everyone places a fork or a knife on their own plate to answer, and taking it back moves to the next question. At the end the table draws a line between pairs of guests and suggests what to talk about, shows who sat in each seat before, and puts a QR code on each plate for leaving contact details, then shows each guest who they had dinner with. Candlelit walnut table with porcelain plates and silver cutlery; party icebreaker game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400;1,6..96,500&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE candlelit dinner, warm and a little playful, very few words
+   IDEA the screen is the tabletop: four linen placemats, porcelain plates, silver cutlery, a candle in the middle
+   PICTURE each place setting; the fork or knife moves onto the plate when you answer
+   COLOUR walnut, linen, candle gold, porcelain; one night palette in both themes
+   TYPE Bodoni Moda (italic for the host's voice), Figtree for small instructions */
+:root{color-scheme:dark;--walnut:#1f130b;--linen:#3a2a1e;--gold:#e2b26a;--gold2:#f1cf95;--cream:#f2e6d6;--mute:#c4ad92;--ink:#2a1a0e;--p:min(16vmin,108px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{color:var(--cream);font:15px/1.45 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+ background:radial-gradient(ellipse 55% 40% at 50% 50%,rgba(255,186,104,.22),transparent 70%),repeating-linear-gradient(92deg,rgba(255,235,210,.018) 0 2px,transparent 2px 11px),repeating-linear-gradient(88deg,rgba(0,0,0,.12) 0 1px,transparent 1px 23px),linear-gradient(#26180e,#1a1009)}
+.serif{font-family:"Bodoni Moda",Didot,Georgia,serif}
+button{font:600 14px Figtree,system-ui,sans-serif;min-height:44px;border-radius:999px;border:1px solid rgba(226,178,106,.55);background:transparent;color:var(--gold2);padding:0 18px;cursor:pointer;transition:background .2s,color .2s}
+button:hover{background:rgba(226,178,106,.12)}
+button.gold{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+input{font:16px Figtree,sans-serif;min-height:42px;border-radius:8px;border:1px solid rgba(42,26,14,.35);background:rgba(255,255,255,.55);color:var(--ink);padding:0 12px;width:100%;-webkit-user-select:text;user-select:text}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="ag" x1="0" x2="1"><stop offset="0" stop-color="#fbfbf9"/><stop offset=".45" stop-color="#c9ccd0"/><stop offset=".7" stop-color="#eef0f1"/><stop offset="1" stop-color="#a9adb2"/></linearGradient>
+<symbol id="fork" viewBox="0 0 20 100"><path d="M3 3.5a1 1 0 0 1 2 0V22h1.8V3.5a1 1 0 0 1 2 0V22h1.8V3.5a1 1 0 0 1 2 0V22h1.8V3.5a1 1 0 0 1 2 0V22h1V30q0 9-5.6 11.5V95q-1.2 3.5-2.4 0V41.5Q3 39 3 30z" fill="url(#ag)" stroke="#6d6761" stroke-width=".6"/></symbol>
+<symbol id="knife" viewBox="0 0 20 100"><path d="M8.2 4q7.6 2 7.3 26V52H8.2z" fill="url(#ag)" stroke="#6d6761" stroke-width=".6"/><path d="M7.4 52h7.2v42q-3.6 4.5-7.2 0z" fill="url(#ag)" stroke="#6d6761" stroke-width=".6"/></symbol>
+</defs></svg>
+
+<style>
+#table{touch-action:none;-webkit-touch-callout:none;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) minmax(196px,34dvh) minmax(0,1fr);padding:12px;gap:10px}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.side.top{transform:rotate(180deg)}
+.seat{position:relative;border-radius:16px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;overflow:hidden;transition:box-shadow .8s;
+ background:repeating-linear-gradient(0deg,rgba(255,240,220,.035) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(255,240,220,.03) 0 1px,transparent 1px 3px),var(--linen);box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.seat::after{content:"";position:absolute;inset:6px;border:1px solid rgba(226,178,106,.28);border-radius:11px;pointer-events:none}
+.lit .seat{box-shadow:0 8px 20px rgba(0,0,0,.35),0 0 0 1px rgba(226,178,106,.35),0 -6px 40px rgba(255,186,104,.12)}
+.name{font:italic 500 16px "Bodoni Moda",Georgia,serif;color:var(--gold2)}
+.name small{font:500 11px Figtree,sans-serif;color:var(--mute);font-style:normal;margin-left:6px}
+.setting{display:flex;align-items:flex-end;gap:clamp(6px,2vmin,16px)}
+.ut{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:0;min-height:0;border-radius:8px;color:var(--cream);cursor:pointer}
+.ut:hover{background:none}
+.ut svg{width:calc(var(--p)*.2);height:calc(var(--p)*1.02);filter:drop-shadow(1px 3px 2px rgba(0,0,0,.45));transition:opacity .3s,transform .3s}
+.ut span{font:500 12px Figtree,sans-serif;color:var(--mute);max-width:11ch;line-height:1.15;min-height:2.3em;display:flex;align-items:flex-start;justify-content:center}
+.ut.live span{color:var(--gold2)}
+.ut.live svg{transform:translateY(-3px)}
+.ut:disabled{cursor:default;opacity:1}
+.ut.gone svg{opacity:.15}
+.plate{width:var(--p);height:var(--p);border-radius:50%;flex:none;position:relative;display:grid;place-items:center;margin-bottom:calc(var(--p)*.12);
+ background:radial-gradient(circle,#fcfaf6 0 50%,#ece4d8 51% 55%,#f8f3ec 56% 66%,#ddd3c5 67% 68%,#f5efe6 69% 96%,#d8cebf 97%);box-shadow:0 7px 14px rgba(0,0,0,.45),inset 0 -2px 4px rgba(0,0,0,.12)}
+.plate svg{width:20%;height:84%;transform:rotate(-28deg);filter:drop-shadow(2px 4px 3px rgba(0,0,0,.35));animation:land .35s ease-out}
+@keyframes land{from{transform:rotate(-28deg) translateY(-14px) scale(1.08);opacity:.2}}
+.plate.hold{cursor:pointer;color:var(--ink);font:italic 500 13px "Bodoni Moda",serif;transition:box-shadow .7s}
+.plate.hold.on{box-shadow:0 7px 14px rgba(0,0,0,.45),0 0 0 6px rgba(226,178,106,.7)}
+.card{background:linear-gradient(#f6eee1,#ece1cf);color:var(--ink);border-radius:6px;padding:10px 12px;max-width:30ch;box-shadow:0 6px 14px rgba(0,0,0,.4);display:grid;gap:6px;position:relative}
+.card::before{content:"";position:absolute;left:10px;right:10px;top:50%;border-top:1px solid rgba(42,26,14,.08)}
+.card .t{font:italic 500 17px "Bodoni Moda",serif}
+.card .t b{font-style:normal;font-weight:500}
+.card p{margin:0;font-size:14px;position:relative}
+.card .m{font-size:12.5px;color:#6b5440}
+.card .row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.card button{color:var(--ink);border-color:rgba(42,26,14,.4);min-height:36px;padding:0 12px;font-size:13px}
+.card .row{flex-wrap:nowrap}.card button{white-space:nowrap}.card input{min-height:36px}
+.card button.gold{border-color:var(--gold)}
+.joinname{background:transparent;border:0;border-bottom:1px solid rgba(226,178,106,.4);border-radius:0;color:var(--gold2);text-align:center;font:italic 16px "Bodoni Moda",serif;min-height:34px;max-width:16ch}
+.hint{font-size:12px;color:var(--mute)}
+.sq{font:500 clamp(13px,2.2vmin,17px)/1.2 "Bodoni Moda",serif;max-width:28ch;text-wrap:balance;color:var(--cream)}
+.arow{display:flex;gap:3px}
+.ac{width:18px;height:20px;border:1px solid rgba(226,178,106,.25);border-radius:3px;display:grid;place-items:center}
+.ac svg{width:5px;height:15px}
+.ac.now{border-color:var(--gold2);box-shadow:0 0 6px rgba(226,178,106,.5)}
+.grid{display:grid;grid-template-columns:auto repeat(8,22px);gap:3px;align-items:center;font-size:11px;color:var(--mute)}
+.grid .h{text-align:center}
+.grid .n{font:italic 13px "Bodoni Moda",serif;color:var(--gold2);padding-right:6px;text-align:right;white-space:nowrap;max-width:9ch;overflow:hidden;text-overflow:ellipsis}
+.grid .c{width:22px;height:22px;border:1px solid rgba(226,178,106,.22);border-radius:3px;display:grid;place-items:center}
+.grid .c svg{width:5px;height:16px}
+.grid .c.b0{border:2px solid #f1cf95;background:rgba(241,207,149,.18)}
+.grid .c.b1{border:2px solid #9fd0c4;background:rgba(159,208,196,.16)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;font-size:12px;color:var(--cream)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+#table.wide{grid-template-rows:minmax(0,.62fr) minmax(250px,46dvh) minmax(0,.62fr)}
+@media(max-width:600px){#table.wide{grid-template-rows:minmax(0,.6fr) minmax(290px,50dvh) minmax(0,.6fr)}.grid{grid-template-columns:auto repeat(8,18px)}.grid .c{width:18px;height:18px}.grid .c svg{height:13px}.legend{font-size:11px;gap:8px}.wide .half{gap:3px;padding-top:14px}.wide .card{padding:8px 10px;gap:3px}.wide .card .t{font-size:15px}.wide .card p{font-size:13px}.wide .card .m{font-size:11.5px}.wide .seat{gap:4px;padding:8px}}
+</style>
+<style>
+.bar{width:min(220px,60%);height:2px;background:rgba(226,178,106,.18);border-radius:2px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--gold);transform-origin:left;animation:fill var(--d,6s) linear forwards}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+body.mapmode #table{grid-template-rows:1fr;gap:0}
+body.mapmode .side{display:none}
+body.mapmode .center{grid-template-rows:1fr;outline:0;border-color:rgba(226,178,106,.3)}
+body.mapmode .half.top{display:none}
+body.mapmode .center::before{display:none}
+#cbot.map{padding:10px;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);gap:10px;justify-content:stretch;align-items:stretch}
+.irow{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0}
+body:not(.noflip) .irow.up{transform:rotate(180deg)}
+.plate.clear{cursor:pointer}
+.say{display:grid;gap:4px;max-width:30ch;transition:opacity .4s}
+.say .who{font:italic 500 15px "Bodoni Moda",serif;color:var(--gold)}
+.say .big{font:500 clamp(15px,2.4vmin,20px)/1.2 "Bodoni Moda",serif;color:var(--cream);animation:none}
+.say .sm{font-size:13px;color:var(--mute)}
+.say .sm b{color:var(--gold2);font-weight:600}
+.seat.dim .say,.seat.dim .plate{opacity:.3}
+.seat.pair{box-shadow:0 8px 20px rgba(0,0,0,.35),0 0 0 1px rgba(241,207,149,.8),0 0 40px rgba(255,186,104,.18)}
+#links{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5}
+#links line{stroke:var(--gold2);stroke-width:2;stroke-dasharray:6 6;animation:dash 1.2s linear infinite}
+#links circle{fill:var(--gold2)}
+@keyframes dash{to{stroke-dashoffset:-24}}
+.plate.qr{width:calc(var(--p)*1.45);height:calc(var(--p)*1.45)}
+.qrbox{width:64%;aspect-ratio:1;background:#fff;border-radius:4px;padding:5%;display:grid;place-items:center;color:var(--ink);font-size:11px;text-align:center}
+.qrbox img,.qrbox canvas{width:100%!important;height:auto!important;display:block}
+.dots4{display:flex;gap:6px;justify-content:center}.dots4 i{width:8px;height:8px;border-radius:50%;background:rgba(226,178,106,.3)}.dots4 i.on{background:var(--gold2)}
+.book{display:grid;grid-template-columns:auto auto auto;gap:8px 10px;align-items:baseline;text-align:left;max-width:none}.book .who{grid-column:1/-1;text-align:center}.gl{display:contents}
+.gl .big{font-size:clamp(14px,2.1vmin,18px)}.gl b{color:var(--gold2);font-size:13px}
+@media(max-width:600px){.book{grid-template-columns:1fr;gap:1px;text-align:center}.gl>.sm:first-child{display:none}.gl b,.gl .sm{font-size:11px;overflow-wrap:anywhere}}
+.formlink{display:grid!important;gap:4px;cursor:default!important}
+.formlink input{width:100%!important;height:auto!important;min-height:40px!important}
+.formlink small{font-size:12px;color:var(--mute)}
+.mapbar{display:flex;align-items:center;justify-content:center;gap:10px 16px;flex-wrap:wrap;text-align:center}
+</style>
+<main id="table" aria-label="The Host table">
+  <div class="side top"><section class="seat" id="seat-A"></section><section class="seat" id="seat-B"></section></div>
+  <div class="center" id="center"><div class="half top" id="ctop" aria-hidden="true"></div><div class="half" id="cbot" aria-live="polite"></div></div>
+  <div class="side"><section class="seat" id="seat-C"></section><section class="seat" id="seat-D"></section></div>
+</main>
+
+<style>
+.center{position:relative;display:grid;grid-template-rows:1fr 1fr;border:1px solid rgba(226,178,106,.45);outline:1px solid rgba(226,178,106,.2);outline-offset:4px;border-radius:4px;margin:4px;
+ background:radial-gradient(ellipse at 50% 50%,rgba(255,196,120,.16),transparent 70%)}
+.center::before{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#ffd79a;box-shadow:0 0 18px 8px rgba(255,190,100,.55),0 0 60px 30px rgba(255,170,80,.18);animation:flame 2.4s ease-in-out infinite}
+@keyframes flame{50%{box-shadow:0 0 14px 6px rgba(255,190,100,.45),0 0 50px 24px rgba(255,170,80,.14)}}
+.half{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:20px 14px 6px;text-align:center;overflow:hidden}
+@media(max-width:600px){.q{font-size:16px}.kick{font-size:13px}.half button{min-height:38px;font-size:13px}.cue{font-size:12px;gap:10px}}
+.half.top{transform:rotate(180deg)}
+.kick{font:italic 400 15px "Bodoni Moda",serif;color:var(--gold)}
+.q{font:500 clamp(17px,3.1vmin,27px)/1.18 "Bodoni Moda",serif;max-width:32ch;text-wrap:balance;color:var(--cream)}
+.cue{display:flex;gap:14px;align-items:center;justify-content:center;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.cue svg{width:7px;height:28px;vertical-align:middle;margin-right:5px}
+.cue b{color:var(--gold2);font-weight:600}
+.big{font:italic 500 clamp(46px,11vmin,92px)/1 "Bodoni Moda",serif;color:var(--gold2);animation:pulse .8s ease-out}
+@keyframes pulse{from{transform:scale(1.35);opacity:0}}
+body.noflip .side.top,body.noflip .half.top{transform:none}
+body.noflip .center{grid-template-rows:1fr}
+body.noflip .half.top{display:none}
+body.noflip .center::before{top:auto;bottom:12px}
+</style>
+
+<style>
+#intro{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;background:radial-gradient(ellipse 60% 50% at 50% 40%,rgba(255,186,104,.16),transparent 70%),#1a1009}
+#intro .frame{max-width:560px;width:100%;border:1px solid rgba(226,178,106,.5);outline:1px solid rgba(226,178,106,.2);outline-offset:6px;border-radius:4px;padding:clamp(22px,5vw,40px);display:grid;gap:18px}
+#intro h1{margin:0;line-height:1;text-align:center}
+#intro h1 i{display:block;font:italic 400 clamp(30px,6vw,44px) "Bodoni Moda",serif;color:var(--gold2)}
+#intro h1 span{display:block;font:500 clamp(44px,10vw,72px) "Bodoni Moda",serif;letter-spacing:.02em}
+#intro .lead{text-align:center;color:var(--mute);margin:0;font:italic 16px "Bodoni Moda",serif}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center}
+.rules div{display:grid;justify-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.rules svg{width:9px;height:42px}
+.rules b{color:var(--cream);font-weight:600}
+.ico{width:42px;height:42px;display:grid;place-items:center}
+.opts{display:grid;gap:8px}
+.opts label{display:flex;gap:10px;align-items:center;color:var(--mute);font-size:14px;cursor:pointer}
+.opts input{width:18px;min-height:18px;height:18px;accent-color:var(--gold)}
+#intro .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#intro .note{font-size:12px;color:var(--mute);text-align:center;margin:0}
+@media(max-width:420px){.rules{grid-template-columns:1fr}}
+</style>
+<section id="intro">
+  <div class="frame">
+    <h1><i>the table</i><span>THE HOST</span></h1>
+    <p class="lead">Lay this screen flat in the middle of a real table. Two guests on each long side. Here a tap stands in for what the camera sees: a hand, a fork, a knife. N on a keyboard moves things on, like an operator.</p>
+    <div class="rules">
+      <div><span class="ico"><svg><use href="#fork"/></svg></span><b>Fork</b>yes, or the first choice</div>
+      <div><span class="ico"><svg><use href="#knife"/></svg></span><b>Knife</b>no, or the second choice</div>
+      <div><span class="ico serif" style="font-size:28px;color:var(--gold2)">3·2·1</span><b>Together</b>everyone places on the count</div>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="optPractice"> Practice alone (three test guests join you; you sit at C)</label>
+      <label><input type="checkbox" id="optFlat"> Laptop mode (don't turn the far seats upside down)</label>
+      <label class="formlink">Link for the QR codes at the end (your online form)<input id="optForm" type="url" placeholder="https://forms.gle/…"><small>Write {seat} where the seat letter should go. Empty: the QR spot shows a placeholder.</small></label>
+    </div>
+    <div class="row"><button class="gold" data-act="start">Set the table</button><button data-act="forget">Forget past guests</button><button data-act="full">Full screen</button></div>
+    <p class="note" id="fullNote"></p>
+    <p class="note" id="memNote"></p>
+  </div>
+</section>
+
+<style>@keyframes fadein{to{opacity:1}}</style>
+<svg id="links" aria-hidden="true"></svg>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const SEATS=['A','B','C','D'];
+const Q=[
+ {y:1,t:'Are you hungry?',warm:1},
+ {y:1,t:'Pineapple on pizza?',yes:'put pineapple on pizza',no:'keep pineapple off pizza'},
+ {t:'Sweet or savory breakfast?',f:'Sweet',k:'Savory',fp:'like a sweet breakfast',kp:'like a savory breakfast'},
+ {t:'Beach or mountains?',f:'Beach',k:'Mountains',fp:'chose the beach',kp:'chose the mountains'},
+ {t:'Sunset or sunrise?',f:'Sunset',k:'Sunrise',fp:'chose sunset',kp:'chose sunrise'},
+ {y:1,t:'Do you dance when nobody is watching?',yes:'dance when nobody is watching',no:"don't dance when nobody is watching"},
+ {t:'Early bird or night owl?',f:'Early bird',k:'Night owl',fp:'are early birds',kp:'are night owls'},
+ {y:1,t:'Have you ever done something you were afraid of, and ended up loving it?',yes:'once loved something you were afraid of',no:"haven't had that brave moment yet"},
+ {t:'Would you rather read minds or predict the future?',f:'Read minds',k:'See the future',fp:'would rather read minds',kp:'would rather see the future'}
+];
+const ISLANDS=[
+ {name:'Taste',sub:'what you love to eat',qs:[1,2]},
+ {name:'Places',sub:'where you like to be',qs:[3,4]},
+ {name:'Habits',sub:'how you live your days',qs:[5,6]},
+ {name:'Stories',sub:'who you are',qs:[7,8]}
+];
+const PAIRS=[['B','C','across from you'],['A','D','across from you'],['A','B','beside you'],['C','D','beside you']];
+const SEED={
+ A:{name:'Tomás',contact:'@tomas_demo',line:'He climbed a mountain he was afraid of. Ask him which one.',a:[null,false,false,false,false,false,true,true,true]},
+ B:{name:'Inês',contact:'',line:'She left no contact, only her answers.',a:[null,true,true,true,false,false,true,false,true]},
+ C:{name:'Melisa',contact:'@melisa_demo',line:'She loves watching the sunset. Maybe go to Vila Nova de Gaia together next time?',a:[null,true,true,true,true,true,false,true,false]},
+ D:{name:'Rui',contact:'@rui_demo',line:'He wants to learn to surf this year.',a:[null,false,false,true,true,true,false,false,false]}
+};
+const READ=5000,GRID=6000,PAIR=7000,PAST=10000,QRT=60000,BOOK=25000,NUDGE=90000;
+// sample guests for tonight: in the real table these come from the online form
+const TONIGHT={A:{name:'Joana',ig:'@joana.eats'},B:{name:'Léo',ig:'@leo_in_porto'},C:{name:'Mei',ig:'@mei.draws'},D:{name:'Tiago',ig:''}};
+const REL={A:{B:'beside you',C:'across the corner',D:'across from you'},B:{A:'beside you',C:'across from you',D:'across the corner'},C:{A:'across the corner',B:'across from you',D:'beside you'},D:{A:'across from you',B:'across the corner',C:'beside you'}};
+const lab=(q,v)=>q.y?(v?'yes':'no'):(v?q.f:q.k);
+const phr=(i,v)=>{const q=Q[i];return q.y?(v?q.yes:q.no):(v?q.fp:q.kp)};
+const KEY='thehost.memory.v1',FKEY='thehost.form.v1';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=()=>{try{const m=JSON.parse(localStorage.getItem(KEY));return Array.isArray(m)?m:[]}catch(e){return []}};
+const save=m=>{try{localStorage.setItem(KEY,JSON.stringify(m.slice(-20)))}catch(e){}};
+const icon=(id,cls='')=>`<svg class="${cls}"><use href="#${id}"/></svg>`;
+const bar=ms=>`<div class="bar"><i style="--d:${ms}ms"></i></div>`;
+let S,timers=[];const holds=new Map();
+const fresh=()=>({phase:'join',joined:{},q:0,picks:{},cleared:{},answers:{A:[],B:[],C:[],D:[]},practice:false,count:3,pair:0,nudge:false,form:'',sent:{}});
+const bot=s=>S.practice&&s!=='C';
+const after=(ms,f)=>timers.push(setTimeout(f,ms));
+const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
+const QI=Q.map((q,i)=>i).filter(i=>!Q[i].warm);
+const pastFor=seat=>{const m=load();for(let i=m.length-1;i>=0;i--){const g=m[i].seats&&m[i].seats[seat];if(g)return g}return null};
+function pastGuest(seat){const g=pastFor(seat);if(g)return{name:'Someone',contact:'',line:'They sat at this seat at an earlier dinner.',a:g.answers||[]};return SEED[seat]}
+
+function common(a,b){let best=null;
+  ISLANDS.forEach(isl=>{const m=isl.qs.filter(i=>a[i]!=null&&a[i]===b[i]);if(m.length&&(!best||m.length>=best.m.length))best={isl,m}});
+  return best}
+const both=(m,a)=>'You both '+m.map(i=>phr(i,a[i])).join(', and ')+'.';
+
+function arow(s,live){return `<div class="arow" aria-label="answers of guest ${s}">${QI.map(i=>{const v=S.answers[s][i];return `<span class="ac ${live&&S.q===i?'now':''}">${v==null?'':icon(v?'fork':'knife')}</span>`}).join('')}</div>`}
+function gridHTML(){const head=`<span></span>${QI.map((i,j)=>`<span class="h">${j+1}</span>`).join('')}`;
+  const rows=SEATS.map(s=>`<span class="n">Guest ${s}</span>${QI.map(i=>{const v=S.answers[s][i];return `<span class="c">${v==null?'':icon(v?'fork':'knife')}</span>`}).join('')}`).join('');
+  return `<div class="grid">${head}${rows}</div>`}
+
+function setting(s,mode){const q=Q[S.q],p=S.picks[s],live=mode==='place'&&p==null,on=p!=null&&!S.cleared[s],canClear=mode==='reveal'&&on;
+  const ut=(v,id)=>`<button class="ut ${live?'live':''} ${on&&p===v?'gone':''}" data-pick="${s}" data-v="${v?1:0}" ${live?'':'disabled'} aria-label="${id}: ${esc(lab(q,v))}">${icon(id)}<span>${esc(lab(q,v))}</span></button>`;
+  return `<div class="setting">${ut(true,'fork')}<div class="plate ${canClear?'clear':''}" ${canClear?`data-clear="${s}" role="button" tabindex="0" aria-label="Take it back"`:''}>${on?icon(p?'fork':'knife'):''}</div>${ut(false,'knife')}</div>`}
+
+function seatHTML(s){const P=S.phase,name=`<div class="name">Guest ${s}${bot(s)?'<small>test guest</small>':''}</div>`;
+  if(P==='join'){const held=[...holds.values()].some(h=>h.s===s);
+    return name+(S.joined[s]?`<div class="plate"></div><div class="hint">Welcome</div>`:`<div class="plate hold ${held?'on':''}" data-hold="${s}" role="button" tabindex="0">hand</div><div class="hint">Put your hand on the table</div>`)}
+  if(P==='lights')return name+`<div class="setting"><div class="ut">${icon('fork')}<span></span></div><div class="plate"></div><div class="ut">${icon('knife')}<span></span></div></div>`;
+  if(['ask','count','place','reveal'].includes(P))
+    return name+`<div class="sq">${esc(Q[S.q].t)}</div>`+setting(s,P)+(Q[S.q].warm?'<div class="hint">warm-up, not counted</div>':arow(s,true));
+  if(P==='grid')return name+arow(s,false)+'<div class="hint">Your row is on the table.</div>';
+  if(P==='intro'){const [x,y,rel]=PAIRS[S.pair];if(s!==x&&s!==y)return name+'<div class="plate"></div>';
+    const o=s===x?y:x,c=common(S.answers[s],S.answers[o]);
+    return `<div class="plate"></div><div class="say"><div class="who">You and ${o}, ${esc(rel)}</div>${c?`<div class="big">Ask each other about ${esc(c.isl.sub)}.</div><div class="sm">${esc(both(c.m,S.answers[s]))}</div>`:`<div class="big">You disagreed on everything.</div><div class="sm">Start there.</div>`}</div>`}
+  if(P==='past'){const g=pastGuest(s),c=common(S.answers[s],g.a),m=c?[c.m[c.m.length-1]]:null;
+    return `<div class="plate"></div><div class="say"><div class="big">${esc(g.name)} sat here before you.</div><div class="sm">${m?esc(both(m,S.answers[s])):'You chose differently on everything.'}</div><div class="sm">${esc(g.line)}${g.contact?` <b>${esc(g.contact)}</b>`:''}</div></div>`}
+  if(P==='qr'){if(S.sent[s])return name+`<div class="plate"></div><div class="say"><div class="big">Thank you, ${esc(TONIGHT[s].name)}.</div><div class="sm">Saved. Wait for the others.</div></div>`;
+    return name+`<div class="plate qr" data-sent="${s}"><div class="qrbox" data-qr="${s}">${S.form?'':'QR for seat '+s+'<br>(add a form link)'}</div></div><div class="hint">Scan to leave your name and Instagram</div>`}
+  if(P==='book'){const others=SEATS.filter(x=>x!==s);
+    return `<div class="say book"><div class="who">Your table tonight</div>${others.map(o=>{const g=TONIGHT[o];return S.sent[o]?`<div class="gl"><span class="sm">${o}, ${esc(REL[s][o])}</span><span class="big">${esc(g.name)}</span>${g.ig?`<b>${esc(g.ig)}</b>`:'<span class="sm">name only</span>'}</div>`:`<div class="gl"><span class="sm">${o}, ${esc(REL[s][o])}</span><span class="sm">kept to themselves</span></div>`}).join('')}</div>`}
+  if(P==='end')return name+`<div class="plate"></div>`;
+  return name}
+
+function cue(q){return `<div class="cue"><span>${icon('fork')}<b>${esc(lab(q,true))}</b></span><span>${icon('knife')}<b>${esc(lab(q,false))}</b></span></div>`}
+function centerHTML(){const P=S.phase,q=Q[S.q],n=Q.length-1,isl=ISLANDS.find(x=>x.qs.includes(S.q)),kick=q.warm?'warm-up':`${isl.name.toLowerCase()} · question ${S.q} of ${n}`;
+  if(P==='join'){const k=SEATS.filter(s=>S.joined[s]).length;return `<div class="kick">good evening</div><div class="q">Hands on the table, phones away.</div><div class="cue">${k} of 4 seated</div>`}
+  if(P==='lights')return `<div class="kick">the host</div><div class="q">Welcome. Let me ask you something.</div>`;
+  if(P==='ask')return `<div class="kick">${kick}</div><div class="q">${esc(q.t)}</div>${cue(q)}${bar(READ)}`;
+  if(P==='count')return `<div class="big">${S.count}</div>${cue(q)}`;
+  if(P==='place'){const k=SEATS.filter(s=>S.picks[s]!=null).length;return `<div class="kick">now</div><div class="q">Place your fork or your knife.</div><div class="cue">${k} of 4 placed</div>`}
+  if(P==='reveal'){const f=SEATS.filter(s=>S.picks[s]).length,r=SEATS.filter(s=>S.cleared[s]).length;
+    return `<div class="cue"><span><b>${f}</b> ${esc(lab(q,true))} · <b>${4-f}</b> ${esc(lab(q,false))}</span></div><div class="q">${f%4?'Not the same? Ask each other why.':'All the same. Why do you think?'}</div><div class="cue">${S.nudge?'Ready for the next one? ':''}When you are ready, take your fork or knife back. <b>${r} of 4</b></div>`}
+  if(P==='grid')return `<div class="kick">everything you placed</div>${gridHTML()}${bar(GRID)}`;
+  if(P==='intro')return `<div class="kick">before you go</div><div class="q">Let me introduce you.</div><div class="dots4">${PAIRS.map((p,i)=>`<i class="${i<=S.pair?'on':''}"></i>`).join('')}</div>`;
+  if(P==='past')return `<div class="kick">the table's memory</div><div class="q">Someone sat in your seat before you.</div>`;
+  if(P==='qr'){const k=SEATS.filter(s=>S.sent[s]).length;return `<div class="kick">phones back</div><div class="q">Want to stay in touch? Scan the code on your plate.</div><div class="cue">Leave your name and Instagram for this table, and for the next guest at your seat. Only if you want. <b>${k} of 4</b></div>`}
+  if(P==='book')return `<div class="kick">the guest list</div><div class="q">Here is who you had dinner with.</div><div class="cue">Sample guests for the demo</div>${bar(BOOK)}`;
+  if(P==='end')return `<div class="kick">good night</div><div class="q">Thank you for sitting with strangers.</div><button class="gold" data-act="again">Set a new table</button>`;
+  return ''}
+
+function links(){const svg=document.getElementById('links');
+  if(S.phase!=='intro'){svg.innerHTML='';return}
+  const [x,y]=PAIRS[S.pair],c=s=>{const r=document.querySelector(`#seat-${s} .plate`).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]};
+  const a=c(x),b=c(y);svg.innerHTML=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/><circle cx="${a[0]}" cy="${a[1]}" r="5"/><circle cx="${b[0]}" cy="${b[1]}" r="5"/>`}
+function qrs(){if(S.phase!=='qr'||!S.form)return;
+  document.querySelectorAll('[data-qr]').forEach(el=>{const url=S.form.replace(/\{seat\}|%7Bseat%7D/gi,el.dataset.qr);
+    if(typeof QRCode==='undefined'){el.textContent='QR library did not load';return}
+    el.innerHTML='';new QRCode(el,{text:url,width:256,height:256,colorDark:'#1f130b',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})})}
+
+function render(){const P=S.phase;
+  const tb=document.getElementById('table');tb.classList.toggle('lit',P!=='join');tb.classList.toggle('wide',P==='grid');
+  SEATS.forEach(s=>{const el=document.getElementById('seat-'+s);el.innerHTML=seatHTML(s);
+    const inPair=P==='intro'&&PAIRS[S.pair].slice(0,2).includes(s);el.classList.toggle('pair',inPair);el.classList.toggle('dim',P==='intro'&&!inPair)});
+  const c=centerHTML();document.getElementById('cbot').innerHTML=c;document.getElementById('ctop').innerHTML=c;
+  requestAnimationFrame(links);qrs();bots()}
+const go=p=>{S.phase=p;render()};
+function seatJoin(s){if(S.phase!=='join'||S.joined[s])return;S.joined[s]=true;if(SEATS.every(x=>S.joined[x])){go('lights');after(2200,ask)}else render()}
+function ask(){S.picks={};S.cleared={};S.nudge=false;go('ask');after(READ,countDown)}
+function countDown(){if(S.phase!=='ask')return;S.count=3;go('count');const tick=()=>{S.count--;if(S.count>0){render();after(850,tick)}else go('place')};after(850,tick)}
+function place(s,v){if(S.phase!=='place'||S.picks[s]!=null)return;S.picks[s]=v;
+  if(SEATS.every(x=>S.picks[x]!=null)){SEATS.forEach(x=>S.answers[x][S.q]=S.picks[x]);render();after(700,reveal)}else render()}
+function reveal(){go('reveal');const q=S.q;after(NUDGE,()=>{if(S.phase==='reveal'&&S.q===q){S.nudge=true;render()}})}
+function clearPlate(s){if(S.phase!=='reveal'||S.cleared[s])return;S.cleared[s]=true;render();
+  if(SEATS.every(x=>S.cleared[x])){const q=S.q;after(1500,()=>{if(S.phase==='reveal'&&S.q===q)nextQ()})}}
+function nextQ(){if(S.phase!=='reveal')return;if(S.q<Q.length-1){S.q++;ask()}else{go('grid');after(GRID,()=>{if(S.phase==='grid')intro()})}}
+function stepPair(){if(S.phase!=='intro')return;if(S.pair<PAIRS.length-1){S.pair++;render();after(PAIR,stepPair)}else past()}
+function intro(){S.pair=0;go('intro');after(PAIR,stepPair)}
+function past(){if(S.phase==='past')return;go('past');after(PAST,qr)}
+function qr(){if(S.phase==='qr'||S.phase==='end')return;
+  const seats={};SEATS.forEach(x=>seats[x]={answers:S.answers[x],contact:''});const m=load();m.push({t:Date.now(),seats});save(m);
+  go('qr');after(QRT,book)}
+function sent(s){if(S.phase!=='qr'||S.sent[s])return;S.sent[s]=true;render();if(SEATS.every(x=>S.sent[x]))after(1500,book)}
+function book(){if(S.phase!=='qr')return;go('book');after(BOOK,()=>{if(S.phase==='book')go('end')})}
+function opNext(){const P=S.phase;
+  if(P==='join')SEATS.forEach(seatJoin);
+  else if(P==='ask'){clearT();countDown()}
+  else if(P==='reveal'){clearT();nextQ()}
+  else if(P==='grid'){clearT();intro()}
+  else if(P==='intro'){clearT();stepPair()}
+  else if(P==='past'){clearT();qr()}
+  else if(P==='qr'){clearT();book()}
+  else if(P==='book'){clearT();go('end')}}
+function bots(){if(!S.practice)return;const key=S.phase+S.q;if(bots.k===key)return;bots.k=key;const B=['A','B','D'];
+  if(S.phase==='join')B.forEach((s,i)=>after(500+i*450,()=>seatJoin(s)));
+  if(S.phase==='place')B.forEach(s=>after(250+Math.random()*1300,()=>place(s,Math.random()<.55)));
+  if(S.phase==='reveal')B.forEach(s=>after(2500+Math.random()*4000,()=>clearPlate(s)));
+  if(S.phase==='qr')B.forEach((s,i)=>after(1500+i*1200,()=>sent(s)))}
+function memNote(){const n=load().length;document.getElementById('memNote').textContent=n?`This table remembers ${n} past ${n===1?'dinner':'dinners'}.`:'This table has no memories yet.'}
+
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const a=t.dataset.act;
+  if(a==='start'){clearT();S=fresh();S.practice=document.getElementById('optPractice').checked;S.form=document.getElementById('optForm').value.trim();try{localStorage.setItem(FKEY,S.form)}catch(e){}
+    bots.k=null;document.body.classList.toggle('noflip',document.getElementById('optFlat').checked);document.getElementById('intro').style.display='none';render();return}
+  if(a==='full'){const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;const no=()=>{document.getElementById('fullNote').textContent='This viewer does not allow full screen. Use the stand-alone file instead.'};
+    try{const r=f?f.call(el):null;if(!f)no();else if(r&&r.catch)r.catch(no)}catch(err){no()}return}
+  if(a==='forget'){try{localStorage.removeItem(KEY)}catch(e){}memNote();return}
+  if(a==='again'){const pr=S.practice,f=S.form;clearT();S=fresh();S.practice=pr;S.form=f;bots.k=null;render();return}
+});
+document.addEventListener('pointerdown',e=>{
+  const pk=e.target.closest('[data-pick]');if(pk&&!pk.disabled){e.preventDefault();place(pk.dataset.pick,pk.dataset.v==='1');return}
+  const cl=e.target.closest('[data-clear]');if(cl){e.preventDefault();clearPlate(cl.dataset.clear);return}
+  const sn=e.target.closest('[data-sent]');if(sn){e.preventDefault();sent(sn.dataset.sent);return}
+  const t=e.target.closest('[data-hold]');if(!t)return;e.preventDefault();const s=t.dataset.hold;t.classList.add('on');
+  holds.set(e.pointerId,{s,timer:setTimeout(()=>{holds.delete(e.pointerId);seatJoin(s)},700)})});
+const release=e=>{const h=holds.get(e.pointerId);if(!h)return;clearTimeout(h.timer);holds.delete(e.pointerId);
+  if(![...holds.values()].some(x=>x.s===h.s)){const el=document.querySelector(`[data-hold="${h.s}"]`);if(el)el.classList.remove('on')}};
+document.addEventListener('pointerup',release);document.addEventListener('pointercancel',release);
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
+  if((e.key==='n'||e.key==='N')&&document.getElementById('intro').style.display==='none'){opNext();return}
+  const t=e.target.closest&&e.target.closest('[data-hold]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();seatJoin(t.dataset.hold)}
+  const c=e.target.closest&&e.target.closest('[data-clear]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();clearPlate(c.dataset.clear)}
+  const p=e.target.closest&&e.target.closest('[data-pick]');if(p&&!p.disabled&&(e.key==='Enter'||e.key===' ')){e.preventDefault();place(p.dataset.pick,p.dataset.v==='1')}});
+window.addEventListener('resize',()=>{if(S&&S.phase==='intro')links()});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('contextmenu',e=>{if(e.target.closest('#table'))e.preventDefault()});
+
+try{document.getElementById('optForm').value=localStorage.getItem(FKEY)||''}catch(e){}
+S=fresh();memNote();render();
+}
+</script>
+</body>
+</html>
