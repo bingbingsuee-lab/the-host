@@ -16,7 +16,7 @@
    PICTURE each place setting; the fork or knife moves onto the plate when you answer
    COLOUR walnut, linen, candle gold, porcelain; one night palette in both themes
    TYPE Bodoni Moda (italic for the host's voice), Figtree for small instructions */
-:root{color-scheme:dark;--walnut:#1f130b;--linen:#3a2a1e;--gold:#e2b26a;--gold2:#f1cf95;--cream:#f2e6d6;--mute:#c4ad92;--ink:#2a1a0e;--p:min(16vmin,108px)}
+:root{color-scheme:dark;--walnut:#1f130b;--linen:#3a2a1e;--gold:#e2b26a;--gold2:#f1cf95;--cream:#f2e6d6;--mute:#c4ad92;--ink:#2a1a0e;--p:min(16vmin,108px,15dvh)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
 body{color:var(--cream);font:15px/1.45 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
@@ -122,6 +122,7 @@ body:not(.noflip) .irow.up{transform:rotate(180deg)}
 .book{display:grid;grid-template-columns:auto auto auto;gap:8px 10px;align-items:baseline;text-align:left;max-width:none}.book .who{grid-column:1/-1;text-align:center}.gl{display:contents}
 .gl .big{font-size:clamp(14px,2.1vmin,18px)}.gl b{color:var(--gold2);font-size:13px}
 @media(max-width:600px){.book{grid-template-columns:1fr;gap:1px;text-align:center}.gl>.sm:first-child{display:none}.gl b,.gl .sm{font-size:11px;overflow-wrap:anywhere}}
+.who2{font:italic 500 clamp(16px,2.4vmin,20px) "Bodoni Moda",serif;color:var(--gold2)}
 .formlink{display:grid!important;gap:4px;cursor:default!important}
 .formlink input{width:100%!important;height:auto!important;min-height:40px!important}
 .formlink small{font-size:12px;color:var(--mute)}
@@ -146,9 +147,10 @@ body:not(.noflip) .irow.up{transform:rotate(180deg)}
 .cue{display:flex;gap:14px;align-items:center;justify-content:center;font-size:13px;color:var(--mute);flex-wrap:wrap}
 .cue svg{width:7px;height:28px;vertical-align:middle;margin-right:5px}
 .cue b{color:var(--gold2);font-weight:600}
-.big{font:italic 500 clamp(46px,11vmin,92px)/1 "Bodoni Moda",serif;color:var(--gold2);animation:pulse .8s ease-out}
+.big{font:500 clamp(40px,9vmin,80px)/1 "Bodoni Moda",serif;color:var(--gold2);animation:pulse .8s ease-out}
 @keyframes pulse{from{transform:scale(1.35);opacity:0}}
 body.noflip .side.top,body.noflip .half.top{transform:none}
+body.noflip .side.top{direction:rtl}body.noflip .side.top .seat{direction:ltr}
 body.noflip .center{grid-template-rows:1fr}
 body.noflip .half.top{display:none}
 body.noflip .center::before{top:auto;bottom:12px}
@@ -263,13 +265,11 @@ function seatHTML(s){const P=S.phase,name=`<div class="name">Guest ${s}${bot(s)?
     return name+(S.joined[s]?`<div class="plate"></div><div class="hint">Welcome</div>`:`<div class="plate hold ${held?'on':''}" data-hold="${s}" role="button" tabindex="0">hand</div><div class="hint">Put your hand on the table</div>`)}
   if(P==='lights')return name+`<div class="setting"><div class="ut">${icon('fork')}<span></span></div><div class="plate"></div><div class="ut">${icon('knife')}<span></span></div></div>`;
   if(['ask','count','place','reveal'].includes(P))
-    return name+`<div class="sq">${esc(Q[S.q].t)}</div>`+setting(s,P)+(Q[S.q].warm?'<div class="hint">warm-up, not counted</div>':arow(s,true));
+    return name+setting(s,P)+(Q[S.q].warm?'<div class="hint">warm-up, not counted</div>':arow(s,true));
   if(P==='grid')return name+arow(s,false)+'<div class="hint">Your row is on the table.</div>';
-  if(P==='intro'){const [x,y,rel]=PAIRS[S.pair];if(s!==x&&s!==y)return name+'<div class="plate"></div>';
-    const o=s===x?y:x,c=common(S.answers[s],S.answers[o]);
-    return `<div class="plate"></div><div class="say"><div class="who">You and ${o}, ${esc(rel)}</div>${c?`<div class="big">Ask each other about ${esc(c.isl.sub)}.</div><div class="sm">${esc(both(c.m,S.answers[s]))}</div>`:`<div class="big">You disagreed on everything.</div><div class="sm">Start there.</div>`}</div>`}
+  if(P==='intro')return '<div class="plate"></div>'+name;
   if(P==='past'){const g=pastGuest(s),c=common(S.answers[s],g.a),m=c?[c.m[c.m.length-1]]:null;
-    return `<div class="plate"></div><div class="say"><div class="big">${esc(g.name)} sat here before you.</div><div class="sm">${m?esc(both(m,S.answers[s])):'You chose differently on everything.'}</div><div class="sm">${esc(g.line)}${g.contact?` <b>${esc(g.contact)}</b>`:''}</div></div>`}
+    return `<div class="say"><div class="who">Guest ${s}</div><div class="big">${esc(g.name)} sat here before you.</div><div class="sm">${m?esc(both(m,S.answers[s])):'You chose differently on everything.'}</div><div class="sm">${esc(g.line)}${g.contact?` <b>${esc(g.contact)}</b>`:''}</div></div>`}
   if(P==='qr'){if(S.sent[s])return name+`<div class="plate"></div><div class="say"><div class="big">Thank you, ${esc(TONIGHT[s].name)}.</div><div class="sm">Saved. Wait for the others.</div></div>`;
     return name+`<div class="plate qr" data-sent="${s}"><div class="qrbox" data-qr="${s}">${S.form?'':'QR for seat '+s+'<br>(add a form link)'}</div></div><div class="hint">Scan to leave your name and Instagram</div>`}
   if(P==='book'){const others=SEATS.filter(x=>x!==s);
@@ -282,12 +282,13 @@ function centerHTML(){const P=S.phase,q=Q[S.q],n=Q.length-1,isl=ISLANDS.find(x=>
   if(P==='join'){const k=SEATS.filter(s=>S.joined[s]).length;return `<div class="kick">good evening</div><div class="q">Hands on the table, phones away.</div><div class="cue">${k} of 4 seated</div>`}
   if(P==='lights')return `<div class="kick">the host</div><div class="q">Welcome. Let me ask you something.</div>`;
   if(P==='ask')return `<div class="kick">${kick}</div><div class="q">${esc(q.t)}</div>${cue(q)}${bar(READ)}`;
-  if(P==='count')return `<div class="big">${S.count}</div>${cue(q)}`;
-  if(P==='place'){const k=SEATS.filter(s=>S.picks[s]!=null).length;return `<div class="kick">now</div><div class="q">Place your fork or your knife.</div><div class="cue">${k} of 4 placed</div>`}
+  if(P==='count')return `<div class="q">${esc(q.t)}</div><div class="big">${S.count}</div>`;
+  if(P==='place'){const k=SEATS.filter(s=>S.picks[s]!=null).length;return `<div class="kick">now, on your plate</div><div class="q">${esc(q.t)}</div>${cue(q)}<div class="cue">${k} of 4 placed</div>`}
   if(P==='reveal'){const f=SEATS.filter(s=>S.picks[s]).length,r=SEATS.filter(s=>S.cleared[s]).length;
-    return `<div class="cue"><span><b>${f}</b> ${esc(lab(q,true))} · <b>${4-f}</b> ${esc(lab(q,false))}</span></div><div class="q">${f%4?'Not the same? Ask each other why.':'All the same. Why do you think?'}</div><div class="cue">${S.nudge?'Ready for the next one? ':''}When you are ready, take your fork or knife back. <b>${r} of 4</b></div>`}
+    return `<div class="kick">${esc(q.t)}</div><div class="cue"><span><b>${f}</b> ${esc(lab(q,true))} · <b>${4-f}</b> ${esc(lab(q,false))}</span></div><div class="q">${f%4?'Not the same? Ask each other why.':'All the same. Why do you think?'}</div><div class="cue">${S.nudge?'Ready for the next one? ':''}When you are ready, take your fork or knife back. <b>${r} of 4</b></div>`}
   if(P==='grid')return `<div class="kick">everything you placed</div>${gridHTML()}${bar(GRID)}`;
-  if(P==='intro')return `<div class="kick">before you go</div><div class="q">Let me introduce you.</div><div class="dots4">${PAIRS.map((p,i)=>`<i class="${i<=S.pair?'on':''}"></i>`).join('')}</div>`;
+  if(P==='intro'){const [x,y,rel]=PAIRS[S.pair],c=common(S.answers[x],S.answers[y]),each=rel==='beside you'?'side by side':'across from each other';
+    return `<div class="who2">${x} and ${y}, ${each}</div>${c?`<div class="q">Ask each other about ${esc(c.isl.sub)}.</div><div class="cue">${esc(both(c.m,S.answers[x]))}</div>`:`<div class="q">You disagreed on everything. Start there.</div>`}<div class="dots4">${PAIRS.map((p,i)=>`<i class="${i<=S.pair?'on':''}"></i>`).join('')}</div>`}
   if(P==='past')return `<div class="kick">the table's memory</div><div class="q">Someone sat in your seat before you.</div>`;
   if(P==='qr'){const k=SEATS.filter(s=>S.sent[s]).length;return `<div class="kick">phones back</div><div class="q">Want to stay in touch? Scan the code on your plate.</div><div class="cue">Leave your name and Instagram for this table, and for the next guest at your seat. Only if you want. <b>${k} of 4</b></div>`}
   if(P==='book')return `<div class="kick">the guest list</div><div class="q">Here is who you had dinner with.</div><div class="cue">Sample guests for the demo</div>${bar(BOOK)}`;
