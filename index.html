@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>The Host — table demo</title>
-<meta name="claude:search" content="A playable demo of an interactive dinner table for four strangers, guests A to D. Hands on the table wake it up; on a countdown everyone places a fork or a knife on their own plate to answer, and taking it back moves to the next question. At the end the table draws a line between pairs of guests and suggests what to talk about, shows who sat in each seat before, and puts a QR code on each plate for leaving contact details, then shows each guest who they had dinner with. Candlelit walnut table with porcelain plates and silver cutlery; party icebreaker game.">
+<meta name="claude:search" content="A playable demo of an interactive dinner table for four strangers, guests A to D. Hands on the table wake it up; everyone places a fork or a knife on their own plate to answer, at their own pace; when all four plates are set the talk begins, and taking it back moves to the next question. At the end the table draws a line between pairs of guests and suggests what to talk about, shows who sat in each seat before, and puts a QR code on each plate for leaving contact details, then shows each guest who they had dinner with. Candlelit walnut table with porcelain plates and silver cutlery; party icebreaker game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400;1,6..96,500&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -182,7 +182,7 @@ body.noflip .center::before{top:auto;bottom:12px}
     <div class="rules">
       <div><span class="ico"><svg><use href="#fork"/></svg></span><b>Fork</b>yes, or the first choice</div>
       <div><span class="ico"><svg><use href="#knife"/></svg></span><b>Knife</b>no, or the second choice</div>
-      <div><span class="ico serif" style="font-size:28px;color:var(--gold2)">3·2·1</span><b>Together</b>everyone places on the count</div>
+      <div><span class="ico serif" style="font-size:24px;color:var(--gold2)">4/4</span><b>Your pace</b>all four plates set, then talk</div>
     </div>
     <div class="opts">
       <label><input type="checkbox" id="optPractice"> Practice alone (three test guests join you; you sit at C)</label>
@@ -256,7 +256,7 @@ function gridHTML(){const head=`<span></span>${QI.map((i,j)=>`<span class="h">${
   const rows=SEATS.map(s=>`<span class="n">Guest ${s}</span>${QI.map(i=>{const v=S.answers[s][i];return `<span class="c">${v==null?'':icon(v?'fork':'knife')}</span>`}).join('')}`).join('');
   return `<div class="grid">${head}${rows}</div>`}
 
-function setting(s,mode){const q=Q[S.q],p=S.picks[s],live=mode==='place'&&p==null,on=p!=null&&!S.cleared[s],canClear=mode==='reveal'&&on;
+function setting(s,mode){const q=Q[S.q],p=S.picks[s],live=mode==='place'&&p==null,on=p!=null&&!S.cleared[s],canClear=(mode==='reveal'||mode==='place')&&on;
   const ut=(v,id)=>`<button class="ut ${live?'live':''} ${on&&p===v?'gone':''}" data-pick="${s}" data-v="${v?1:0}" ${live?'':'disabled'} aria-label="${id}: ${esc(lab(q,v))}">${icon(id)}<span>${esc(lab(q,v))}</span></button>`;
   return `<div class="setting">${ut(true,'fork')}<div class="plate ${canClear?'clear':''}" ${canClear?`data-clear="${s}" role="button" tabindex="0" aria-label="Take it back"`:''}>${on?icon(p?'fork':'knife'):''}</div>${ut(false,'knife')}</div>`}
 
@@ -283,7 +283,7 @@ function centerHTML(){const P=S.phase,q=Q[S.q],n=Q.length-1,isl=ISLANDS.find(x=>
   if(P==='lights')return `<div class="kick">the host</div><div class="q">Welcome. Let me ask you something.</div>`;
   if(P==='ask')return `<div class="kick">${kick}</div><div class="q">${esc(q.t)}</div>${cue(q)}${bar(READ)}`;
   if(P==='count')return `<div class="q">${esc(q.t)}</div><div class="big">${S.count}</div>`;
-  if(P==='place'){const k=SEATS.filter(s=>S.picks[s]!=null).length;return `<div class="kick">now, on your plate</div><div class="q">${esc(q.t)}</div>${cue(q)}<div class="cue">${k} of 4 placed</div>`}
+  if(P==='place'){const k=SEATS.filter(s=>S.picks[s]!=null).length;return `<div class="kick">${kick}</div><div class="q">${esc(q.t)}</div>${cue(q)}<div class="cue">${k<4?`Fork or knife on your plate, when you are ready. <b>${k} of 4</b>`:'All set.'}</div>`}
   if(P==='reveal'){const f=SEATS.filter(s=>S.picks[s]).length,r=SEATS.filter(s=>S.cleared[s]).length;
     return `<div class="kick">${esc(q.t)}</div><div class="cue"><span><b>${f}</b> ${esc(lab(q,true))} · <b>${4-f}</b> ${esc(lab(q,false))}</span></div><div class="q">${f%4?'Not the same? Ask each other why.':'All the same. Why do you think?'}</div><div class="cue">${S.nudge?'Ready for the next one? ':''}When you are ready, take your fork or knife back. <b>${r} of 4</b></div>`}
   if(P==='grid')return `<div class="kick">everything you placed</div>${gridHTML()}${bar(GRID)}`;
@@ -312,12 +312,15 @@ function render(){const P=S.phase;
   requestAnimationFrame(links);qrs();bots()}
 const go=p=>{S.phase=p;render()};
 function seatJoin(s){if(S.phase!=='join'||S.joined[s])return;S.joined[s]=true;if(SEATS.every(x=>S.joined[x])){go('lights');after(2200,ask)}else render()}
-function ask(){S.picks={};S.cleared={};S.nudge=false;go('ask');after(READ,countDown)}
+function ask(){S.picks={};S.cleared={};S.nudge=false;S.wait=(S.wait||0)+1;go('place')}
 function countDown(){if(S.phase!=='ask')return;S.count=3;go('count');const tick=()=>{S.count--;if(S.count>0){render();after(850,tick)}else go('place')};after(850,tick)}
-function place(s,v){if(S.phase!=='place'||S.picks[s]!=null)return;S.picks[s]=v;
-  if(SEATS.every(x=>S.picks[x]!=null)){SEATS.forEach(x=>S.answers[x][S.q]=S.picks[x]);render();after(700,reveal)}else render()}
+function place(s,v){if(S.phase!=='place'||S.picks[s]!=null)return;S.picks[s]=v;render();settle()}
+// all four plates must stay set for 1.5 s (the camera's steady reading) before the talk begins
+function settle(){if(!SEATS.every(x=>S.picks[x]!=null))return;const tok=S.wait=(S.wait||0)+1;after(1500,()=>{if(S.phase==='place'&&S.wait===tok&&SEATS.every(x=>S.picks[x]!=null))lockIn()})}
+function lockIn(){SEATS.forEach(x=>S.answers[x][S.q]=S.picks[x]);reveal()}
+function unplace(s){if(S.phase!=='place'||S.picks[s]==null)return;delete S.picks[s];S.wait=(S.wait||0)+1;render()}
 function reveal(){go('reveal');const q=S.q;after(NUDGE,()=>{if(S.phase==='reveal'&&S.q===q){S.nudge=true;render()}})}
-function clearPlate(s){if(S.phase!=='reveal'||S.cleared[s])return;S.cleared[s]=true;render();
+function clearPlate(s){if(S.phase==='place'){unplace(s);return}if(S.phase!=='reveal'||S.cleared[s])return;S.cleared[s]=true;render();
   if(SEATS.every(x=>S.cleared[x])){const q=S.q;after(1500,()=>{if(S.phase==='reveal'&&S.q===q)nextQ()})}}
 function nextQ(){if(S.phase!=='reveal')return;if(S.q<Q.length-1){S.q++;ask()}else{go('grid');after(GRID,()=>{if(S.phase==='grid')intro()})}}
 function stepPair(){if(S.phase!=='intro')return;if(S.pair<PAIRS.length-1){S.pair++;render();after(PAIR,stepPair)}else past()}
@@ -331,6 +334,7 @@ function book(){if(S.phase!=='qr')return;go('book');after(BOOK,()=>{if(S.phase==
 function opNext(){const P=S.phase;
   if(P==='join')SEATS.forEach(seatJoin);
   else if(P==='ask'){clearT();countDown()}
+  else if(P==='place'){if(SEATS.every(x=>S.picks[x]!=null)){clearT();lockIn()}}
   else if(P==='reveal'){clearT();nextQ()}
   else if(P==='grid'){clearT();intro()}
   else if(P==='intro'){clearT();stepPair()}
@@ -339,7 +343,7 @@ function opNext(){const P=S.phase;
   else if(P==='book'){clearT();go('end')}}
 function bots(){if(!S.practice)return;const key=S.phase+S.q;if(bots.k===key)return;bots.k=key;const B=['A','B','D'];
   if(S.phase==='join')B.forEach((s,i)=>after(500+i*450,()=>seatJoin(s)));
-  if(S.phase==='place')B.forEach(s=>after(250+Math.random()*1300,()=>place(s,Math.random()<.55)));
+  if(S.phase==='place')B.forEach(s=>after(1500+Math.random()*3500,()=>place(s,Math.random()<.55)));
   if(S.phase==='reveal')B.forEach(s=>after(2500+Math.random()*4000,()=>clearPlate(s)));
   if(S.phase==='qr')B.forEach((s,i)=>after(1500+i*1200,()=>sent(s)))}
 function memNote(){const n=load().length;document.getElementById('memNote').textContent=n?`This table remembers ${n} past ${n===1?'dinner':'dinners'}.`:'This table has no memories yet.'}
